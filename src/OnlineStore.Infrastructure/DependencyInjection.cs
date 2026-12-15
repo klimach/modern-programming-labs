@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -7,6 +8,7 @@ using OnlineStore.Application.Orders;
 using OnlineStore.Application.Repositories;
 using OnlineStore.Application.Statistics;
 using OnlineStore.Infrastructure.Notifications;
+using OnlineStore.Infrastructure.Persistence;
 using OnlineStore.Infrastructure.Repositories;
 
 namespace OnlineStore.Infrastructure;
@@ -40,6 +42,17 @@ public static class DependencyInjection
             default:
                 throw new InvalidOperationException($"Unknown notification channel '{channel}'.");
         }
+
+        return services;
+    }
+
+    // Call before AddOnlineStore: orders are then stored in SQLite instead of memory.
+    public static IServiceCollection AddOnlineStoreDatabase(this IServiceCollection services, string connectionString)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+
+        services.AddDbContext<OnlineStoreDbContext>(options => options.UseSqlite(connectionString));
+        services.AddScoped<IOrderRepository, EfOrderRepository>();
 
         return services;
     }

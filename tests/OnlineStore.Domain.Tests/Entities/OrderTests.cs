@@ -408,4 +408,23 @@ public class OrderTests
 
     private static PaymentReceipt CreateReceipt(decimal amount) =>
         new("TEST-TRANSACTION", "Test payment", amount);
+
+    [Fact]
+    public void Restore_KeepsStoredStateAndPrices()
+    {
+        var receipt = CreateReceipt(1600m);
+
+        var order = Order.Restore(Guid.NewGuid(), _customer, OrderStatus.Paid, [(_mouse, 2, 800m)], receipt);
+
+        Assert.Equal(OrderStatus.Paid, order.Status);
+        Assert.Equal(receipt, order.Payment);
+        Assert.Equal(1600m, order.TotalAmount);
+        Assert.Throws<InvalidOperationException>(() => order.AddItem(_laptop, 1));
+    }
+
+    [Fact]
+    public void Restore_PaidOrderWithoutPayment_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => Order.Restore(Guid.NewGuid(), _customer, OrderStatus.Paid, [(_mouse, 1, 800m)], payment: null));
+    }
 }

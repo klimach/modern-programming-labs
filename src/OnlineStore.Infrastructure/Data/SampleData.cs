@@ -19,28 +19,28 @@ public static class SampleData
         ArgumentNullException.ThrowIfNull(products);
         ArgumentNullException.ThrowIfNull(orders);
 
-        var oleksandr = CreateCustomer("Oleksandr Klimach", "oleksandr@example.com", new Address("Poltava", "Shevchenka", "12", "36000"));
-        var iryna = CreateCustomer("Iryna Bondar", "iryna@example.com", new Address("Kyiv", "Khreshchatyk", "22", "01001"));
-        var maksym = CreateCustomer("Maksym Tkachenko", "maksym@example.com", new Address("Lviv", "Svobody", "5", "79000"));
-        var olena = CreateCustomer("Olena Shevchuk", "olena@example.com", new Address("Kharkiv", "Sumska", "40", "61000"));
-        var dmytro = CreateCustomer("Dmytro Kovalenko", "dmytro@example.com", address: null);
-        var sofiia = CreateCustomer("Sofiia Moroz", "sofiia@example.com", new Address("Odesa", "Derybasivska", "8", "65000"));
+        var oleksandr = CreateCustomer(1, "Oleksandr Klimach", "oleksandr@example.com", new Address("Poltava", "Shevchenka", "12", "36000"));
+        var iryna = CreateCustomer(2, "Iryna Bondar", "iryna@example.com", new Address("Kyiv", "Khreshchatyk", "22", "01001"));
+        var maksym = CreateCustomer(3, "Maksym Tkachenko", "maksym@example.com", new Address("Lviv", "Svobody", "5", "79000"));
+        var olena = CreateCustomer(4, "Olena Shevchuk", "olena@example.com", new Address("Kharkiv", "Sumska", "40", "61000"));
+        var dmytro = CreateCustomer(5, "Dmytro Kovalenko", "dmytro@example.com", address: null);
+        var sofiia = CreateCustomer(6, "Sofiia Moroz", "sofiia@example.com", new Address("Odesa", "Derybasivska", "8", "65000"));
 
         foreach (var customer in new[] { oleksandr, iryna, maksym, olena, dmytro, sofiia })
         {
             customers.Add(customer);
         }
 
-        var laptop = new Product("Laptop", 42000m);
-        var smartphone = new Product("Smartphone", 28000m);
-        var tablet = new Product("Tablet", 16000m);
-        var monitor = new Product("Monitor", 9500m);
-        var headphones = new Product("Headphones", 3500m);
-        var keyboard = new Product("Keyboard", 2200m);
-        var webcam = new Product("Webcam", 1900m);
-        var powerBank = new Product("Power Bank", 1200m);
-        var mouse = new Product("Mouse", 800m);
-        var cable = new Product("USB-C Cable", 350m);
+        var laptop = new Product(ProductId(1), "Laptop", 42000m);
+        var smartphone = new Product(ProductId(2), "Smartphone", 28000m);
+        var tablet = new Product(ProductId(3), "Tablet", 16000m);
+        var monitor = new Product(ProductId(4), "Monitor", 9500m);
+        var headphones = new Product(ProductId(5), "Headphones", 3500m);
+        var keyboard = new Product(ProductId(6), "Keyboard", 2200m);
+        var webcam = new Product(ProductId(7), "Webcam", 1900m);
+        var powerBank = new Product(ProductId(8), "Power Bank", 1200m);
+        var mouse = new Product(ProductId(9), "Mouse", 800m);
+        var cable = new Product(ProductId(10), "USB-C Cable", 350m);
 
         foreach (var product in new[] { laptop, smartphone, tablet, monitor, headphones, keyboard, webcam, powerBank, mouse, cable })
         {
@@ -77,8 +77,13 @@ public static class SampleData
         }
     }
 
-    private static Customer CreateCustomer(string name, string email, Address? address) =>
-        new() { Name = name, Email = email, Address = address };
+    private static Customer CreateCustomer(int number, string name, string email, Address? address) =>
+        new(CustomerId(number)) { Name = name, Email = email, Address = address };
+
+    // Fixed ids keep the catalog stable between restarts, so stored orders still point to existing customers and products.
+    private static Guid CustomerId(int number) => Guid.Parse($"00000000-0000-0000-0001-{number:D12}");
+
+    private static Guid ProductId(int number) => Guid.Parse($"00000000-0000-0000-0002-{number:D12}");
 
     private static Order CreateOrder(Customer customer, OrderStatus status, params (Product Product, int Quantity)[] items)
     {

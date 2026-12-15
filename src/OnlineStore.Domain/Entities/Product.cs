@@ -8,6 +8,12 @@ public sealed class Product : Entity
     public decimal Price { get; private set; }
 
     public Product(string name, decimal price)
+        : this(Guid.CreateVersion7(), name, price)
+    {
+    }
+
+    public Product(Guid id, string name, decimal price)
+        : base(id)
     {
         if (string.IsNullOrWhiteSpace(name))
         {

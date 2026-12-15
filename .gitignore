@@ -4,3 +4,8 @@ obj/
 
 # macOS
 .DS_Store
+
+# SQLite databases
+*.db
+*.db-shm
+*.db-wal

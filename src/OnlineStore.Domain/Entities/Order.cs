@@ -19,10 +19,43 @@ public sealed class Order : Entity
     public bool HasFreeDelivery => this is { Status: OrderStatus.Paid, TotalAmount: >= FreeDeliveryThreshold };
 
     public Order(Customer customer)
+        : this(Guid.CreateVersion7(), customer)
+    {
+    }
+
+    private Order(Guid id, Customer customer)
+        : base(id)
     {
         ArgumentNullException.ThrowIfNull(customer);
 
         Customer = customer;
+    }
+
+    // Rebuilds an order loaded from storage without replaying its history.
+    public static Order Restore(
+        Guid id,
+        Customer customer,
+        OrderStatus status,
+        IEnumerable<(Product Product, int Quantity, decimal UnitPrice)> items,
+        PaymentReceipt? payment)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+
+        var isPaid = status is OrderStatus.Paid or OrderStatus.Shipped or OrderStatus.Delivered;
+
+        if (isPaid != payment is not null)
+        {
+            throw new ArgumentException($"Order with status {status} must {(isPaid ? "" : "not ")}have a payment.", nameof(payment));
+        }
+
+        var order = new Order(id, customer) { Status = status, Payment = payment };
+
+        foreach (var (product, quantity, unitPrice) in items)
+        {
+            order._items.Add(new OrderItem(product, quantity, unitPrice));
+        }
+
+        return order;
     }
 
     public void AddItem(Product product, int quantity)
