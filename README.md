@@ -22,6 +22,7 @@
 | 9 | Модульні тести | `lab/09-unit-tests` |
 | 10 | SOLID, DI, logging | `lab/10-solid-di-logging` |
 | 11 | ASP.NET Core Minimal API | `lab/11-aspnet-api` |
+| 12 | EF Core, SQLite | `lab/12-ef-core` |
 | 13–15 | Командний мініпроєкт | окремий репозиторій [360-assessment-miniproject](https://github.com/klimach/360-assessment-miniproject) |
 
 ## Структура
@@ -30,7 +31,7 @@
 src/
   OnlineStore.Domain/          сутності, value objects, правила
   OnlineStore.Application/     сервіси замовлень, статистика, абстракції (IPaymentMethod, IRepository<T>, INotificationService)
-  OnlineStore.Infrastructure/  оплата, репозиторії, підписники подій, сповіщення, JSON-звіт, HTTP-клієнт, тестові дані, реєстрація DI
+  OnlineStore.Infrastructure/  оплата, репозиторії, EF Core + міграції, підписники подій, сповіщення, JSON-звіт, HTTP-клієнт, тестові дані, реєстрація DI
   OnlineStore.App/             консольний застосунок (Generic Host)
   OnlineStore.Api/             ASP.NET Core Minimal API
 tests/
@@ -43,7 +44,7 @@ tests/
 
 ```bash
 dotnet run --project src/OnlineStore.App
-dotnet run --project src/OnlineStore.Api   # http://localhost:5276
+dotnet run --project src/OnlineStore.Api   # http://localhost:5276, створює onlinestore.db
 dotnet test
 ```
 
@@ -169,7 +170,7 @@ dotnet run --project src/OnlineStore.App -- --Notifications:Channel=InMemory
 
 ## REST API
 
-`OnlineStore.Api` — Minimal API поверх `OrderApplicationService`; дані в пам'яті (`InMemoryOrderRepository`), заповнюються `SampleData` під час старту.
+`OnlineStore.Api` — Minimal API поверх `OrderApplicationService`; замовлення зберігаються в SQLite (див. нижче), покупці й товари — довідник у пам'яті з `SampleData`.
 
 | Маршрут | Відповіді |
 |---|---|
@@ -181,12 +182,31 @@ dotnet run --project src/OnlineStore.App -- --Notifications:Channel=InMemory
 
 Відповіді — DTO (`OrderResponse`, `PaymentResponse`), а не доменні сутності. `DomainExceptionHandler` перетворює винятки на ProblemDetails: `ArgumentException` → 400, `KeyNotFoundException` → 404, `InvalidOperationException` → 409. OpenAPI — `/openapi/v1.json` (Development), запити — `src/OnlineStore.Api/OnlineStore.Api.http`.
 
+## База даних (EF Core + SQLite)
+
+`OnlineStoreDbContext`: `OrderRow` 1 → N `OrderLineRow` (FK `OrderRowId`, каскадне видалення).
+
+| Таблиця | Стовпці |
+|---|---|
+| `Orders` | `Id`, `CustomerId`, `CustomerName`, `Status`, `PaymentTransactionId`, `PaymentMethod`, `PaidAmount` |
+| `OrderLines` | `Id`, `OrderRowId`, `ProductId`, `ProductName`, `Quantity`, `UnitPrice` (ціна на момент замовлення) |
+
+`EfOrderRepository` реалізує `IOrderRepository` (`ToListAsync`, `FirstOrDefaultAsync`, `Include`, `AsNoTracking`, `SaveChangesAsync`) і перетворює рядки на `Order` через `Order.Restore()`, тож доменні сутності не мають публічних setters. Усі маршрути `/orders` працюють через SQLite; дані зберігаються після перезапуску API. Покупці й товари мають фіксовані `Id`, щоб збережені замовлення посилалися на них після перезапуску.
+
+Рядок підключення — `ConnectionStrings:Default` в `src/OnlineStore.Api/appsettings.json` (`Data Source=onlinestore.db`). Під час старту API застосовує міграції й один раз записує 20 тестових замовлень. Файли `*.db` не потрапляють у Git, міграції лежать у `src/OnlineStore.Infrastructure/Persistence/Migrations`.
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/OnlineStore.Infrastructure --startup-project src/OnlineStore.Api --output-dir Persistence/Migrations
+dotnet ef database update --project src/OnlineStore.Infrastructure --startup-project src/OnlineStore.Api
+```
+
 ## Тести
 
-xUnit, `dotnet test` (132 тести, без мережі та файлів попередніх запусків):
+xUnit, `dotnet test` (138 тестів, без мережі та файлів попередніх запусків):
 
 | Проєкт | Що перевіряє |
 |---|---|
 | `OnlineStore.Domain.Tests` | правила `Order`, `Product`, `Customer`, value objects, типи винятків і незмінність стану після помилки |
 | `OnlineStore.Application.Tests` | LINQ-статистика, `OrderService` і `OrderPaid`, `OrderApplicationService`, extension methods, сценарії оформлення замовлення (`OrderCheckoutTests`) з fake `IPaymentMethod` |
-| `OnlineStore.Infrastructure.Tests` | репозиторій, JSON-звіт, HTTP-клієнт з fake `HttpMessageHandler` |
+| `OnlineStore.Infrastructure.Tests` | in-memory та EF Core репозиторії (SQLite in-memory), JSON-звіт, HTTP-клієнт з fake `HttpMessageHandler` |
