@@ -19,6 +19,7 @@
 | 6 | Валідація та винятки | `lab/06-validation-exceptions` |
 | 7 | JSON, файли, конфігурація | `lab/07-json-files-config` |
 | 8 | Async, HTTP | `lab/08-async-http` |
+| 9 | Модульні тести | `lab/09-unit-tests` |
 | 13–15 | Командний мініпроєкт | окремий репозиторій [360-assessment-miniproject](https://github.com/klimach/360-assessment-miniproject) |
 
 ## Структура
@@ -140,3 +141,13 @@ Created ──Pay()──▶ Paid ──Ship()──▶ Shipped ──Deliver()�
 Консоль завантажує контакти 1–3 через `Task.WhenAll`, виводить їх у розділі «Контакти покупців» і порівнює час послідовних та одночасних запитів (`Stopwatch`). Обробляються неіснуючий користувач, недоступний сервер (`HttpRequestException`) і тайм-аут (`OperationCanceledException`).
 
 `ExternalUser` — DTO зовнішнього довідника з тестовими даними; на відміну від `Customer`, він не має адреси, замовлень і доменних правил, тому замовлення з нього не створюються.
+
+## Тести
+
+xUnit, `dotnet test` (127 тестів, без мережі та файлів попередніх запусків):
+
+| Проєкт | Що перевіряє |
+|---|---|
+| `OnlineStore.Domain.Tests` | правила `Order`, `Product`, `Customer`, value objects, типи винятків і незмінність стану після помилки |
+| `OnlineStore.Application.Tests` | LINQ-статистика, `OrderService` і `OrderPaid`, extension methods, сценарії оформлення замовлення (`OrderCheckoutTests`) з fake `IPaymentMethod` |
+| `OnlineStore.Infrastructure.Tests` | репозиторій, JSON-звіт, HTTP-клієнт з fake `HttpMessageHandler` |
