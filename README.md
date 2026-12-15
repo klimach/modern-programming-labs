@@ -16,6 +16,7 @@
 | 3 | Records, nullable, pattern matching | `lab/03-modern-csharp` |
 | 4 | Generics, колекції, LINQ | `lab/04-linq` |
 | 5 | Delegates, events, extension methods | `lab/05-delegates-events` |
+| 6 | Валідація та винятки | `lab/06-validation-exceptions` |
 | 13–15 | Командний мініпроєкт | окремий репозиторій [360-assessment-miniproject](https://github.com/klimach/360-assessment-miniproject) |
 
 ## Структура
@@ -67,6 +68,17 @@ Created ──Pay()──▶ Paid ──Ship()──▶ Shipped ──Deliver()�
 - порожнє, оплачене або скасоване замовлення не можна оплатити; сума оплати дорівнює сумі замовлення;
 - відправити можна лише оплачене замовлення з адресою покупця, доставити — лише відправлене;
 - скасувати можна лише замовлення в статусі `Created`.
+
+Винятки:
+
+| Ситуація | Виняток |
+|---|---|
+| порожні значення, некоректний формат, відсутній товар у замовленні | `ArgumentException` |
+| ціна, кількість, сума ≤ 0 | `ArgumentOutOfRangeException` |
+| операція недоступна в поточному статусі | `InvalidOperationException` |
+| сума оплати ≠ сумі замовлення, відправка без адреси | `DomainRuleViolationException` (`InvalidOperationException` з назвою порушеного правила в `Rule`) |
+
+Аргументи перевіряються до перевірки стану; після невдалої операції стан замовлення не змінюється, а `OrderPaid` не виникає. Консольний застосунок показує ці сценарії та зчитує кількість товару через `int.TryParse`.
 
 ## Репозиторій і статистика
 
