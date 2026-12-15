@@ -1,5 +1,7 @@
 using System.Text;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using OnlineStore.App;
 using OnlineStore.App.Demos;
 using OnlineStore.App.Data;
@@ -7,16 +9,30 @@ using OnlineStore.App.Utils;
 using OnlineStore.Application.Orders;
 using OnlineStore.Application.Orders.Discounts;
 using OnlineStore.Application.Payments;
+using OnlineStore.Application.Repositories;
 using OnlineStore.Application.Statistics;
 using OnlineStore.Domain.Entities;
 using OnlineStore.Domain.ValueObjects;
 using OnlineStore.Infrastructure.Events;
 using OnlineStore.Infrastructure.Payments;
-using OnlineStore.Infrastructure.Repositories;
 
-var configuration = new ConfigurationBuilder()
-    .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), optional: false)
-    .Build();
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory
+});
+
+builder.Logging.ClearProviders();
+builder.Logging.AddSimpleConsole(options =>
+{
+    options.SingleLine = true;
+    options.TimestampFormat = "HH:mm:ss ";
+});
+builder.Services.AddOnlineStore(builder.Configuration);
+
+using var host = builder.Build();
+var services = host.Services;
+var configuration = builder.Configuration;
 
 const string CardNumber = "4111111111111111";
 const string Iban = "UA213223130000026007233566001";
@@ -36,7 +52,7 @@ Console.Write(output);
 
 Action<string> logger = message => Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}");
 
-var orderService = new OrderService(logger);
+var orderService = services.GetRequiredService<OrderService>();
 var notificationService = new NotificationService(message => Console.WriteLine($"  Notification: {message}"));
 var loggingService = new LoggingService(logger);
 
@@ -100,13 +116,13 @@ orderService.Cancel(cancelledOrder);
 
 ValidationDemo.Run(orderService, customer, guest);
 
-var customerRepository = new InMemoryRepository<Customer>();
-var productRepository = new InMemoryRepository<Product>();
-var orderRepository = new InMemoryRepository<Order>();
+var customerRepository = services.GetRequiredService<IRepository<Customer>>();
+var productRepository = services.GetRequiredService<IRepository<Product>>();
+var orderRepository = services.GetRequiredService<IRepository<Order>>();
 
 SampleData.Seed(customerRepository, productRepository, orderRepository);
 
-var statistics = new OrderStatisticsService(orderRepository);
+var statistics = services.GetRequiredService<OrderStatisticsService>();
 
 Console.WriteLine();
 Console.WriteLine(
@@ -187,6 +203,8 @@ foreach (var (name, policy) in discountPolicies)
 
 await ReportDemo.RunAsync(configuration, orderRepository.GetAll());
 await ContactsDemo.RunAsync(configuration);
+
+ApplicationServiceDemo.Run(services);
 
 static void PrintCustomer(Customer customer)
 {
