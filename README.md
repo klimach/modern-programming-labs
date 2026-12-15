@@ -20,6 +20,7 @@
 | 7 | JSON, файли, конфігурація | `lab/07-json-files-config` |
 | 8 | Async, HTTP | `lab/08-async-http` |
 | 9 | Модульні тести | `lab/09-unit-tests` |
+| 10 | SOLID, DI, logging | `lab/10-solid-di-logging` |
 | 13–15 | Командний мініпроєкт | окремий репозиторій [360-assessment-miniproject](https://github.com/klimach/360-assessment-miniproject) |
 
 ## Структура
@@ -27,9 +28,9 @@
 ```
 src/
   OnlineStore.Domain/          сутності, value objects, правила
-  OnlineStore.Application/     сервіси замовлень, статистика, абстракції (IPaymentMethod, IRepository<T>)
-  OnlineStore.Infrastructure/  оплата, in-memory репозиторій, підписники подій, JSON-звіт, HTTP-клієнт
-  OnlineStore.App/             консольний застосунок, тестові дані, appsettings.json
+  OnlineStore.Application/     сервіси замовлень, статистика, абстракції (IPaymentMethod, IRepository<T>, INotificationService)
+  OnlineStore.Infrastructure/  оплата, in-memory репозиторій, підписники подій, сповіщення, JSON-звіт, HTTP-клієнт
+  OnlineStore.App/             консольний застосунок (Generic Host, DI), тестові дані, appsettings.json
 tests/
   OnlineStore.Domain.Tests/
   OnlineStore.Application.Tests/
@@ -142,12 +143,33 @@ Created ──Pay()──▶ Paid ──Ship()──▶ Shipped ──Deliver()�
 
 `ExternalUser` — DTO зовнішнього довідника з тестовими даними; на відміну від `Customer`, він не має адреси, замовлень і доменних правил, тому замовлення з нього не створюються.
 
+## DI та логування
+
+`OrderApplicationService.PayOrder(orderId, paymentMethod)` знаходить замовлення, оплачує його через `OrderService` (правила лишаються в `Order`), надсилає сповіщення через `INotificationService` і пише в `ILogger<OrderApplicationService>`: `Information` перед оплатою та після неї, `Warning` — якщо оплату відхилено (наприклад, скасоване замовлення); виняток передається далі.
+
+| Інтерфейс | Реалізації |
+|---|---|
+| `INotificationService` | `ConsoleNotificationService`, `InMemoryNotificationService` |
+
+Composition root — `DependencyInjection.AddOnlineStore()` у `OnlineStore.App` (Generic Host): репозиторії, `OrderService`, `OrderStatisticsService` — singleton, `OrderApplicationService` — transient. Реалізація сповіщень обирається в `appsettings.json` без змін сервісу:
+
+```json
+"Notifications": { "Channel": "Console" }
+```
+
+```bash
+dotnet run --project src/OnlineStore.App -- --Notifications:Channel=InMemory
+```
+
+- SRP: `Order` — правила, `OrderService` — доменні операції й подія, `OrderApplicationService` — сценарій оплати, `*NotificationService` — доставка повідомлень.
+- DIP: `OrderApplicationService` залежить від `IRepository<Order>`, `INotificationService`, `ILogger<T>`, а не від конкретних класів.
+
 ## Тести
 
-xUnit, `dotnet test` (127 тестів, без мережі та файлів попередніх запусків):
+xUnit, `dotnet test` (130 тестів, без мережі та файлів попередніх запусків):
 
 | Проєкт | Що перевіряє |
 |---|---|
 | `OnlineStore.Domain.Tests` | правила `Order`, `Product`, `Customer`, value objects, типи винятків і незмінність стану після помилки |
-| `OnlineStore.Application.Tests` | LINQ-статистика, `OrderService` і `OrderPaid`, extension methods, сценарії оформлення замовлення (`OrderCheckoutTests`) з fake `IPaymentMethod` |
+| `OnlineStore.Application.Tests` | LINQ-статистика, `OrderService` і `OrderPaid`, `OrderApplicationService`, extension methods, сценарії оформлення замовлення (`OrderCheckoutTests`) з fake `IPaymentMethod` |
 | `OnlineStore.Infrastructure.Tests` | репозиторій, JSON-звіт, HTTP-клієнт з fake `HttpMessageHandler` |
