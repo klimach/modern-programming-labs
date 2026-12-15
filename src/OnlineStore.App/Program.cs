@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.Extensions.Configuration;
 using OnlineStore.App;
 using OnlineStore.App.Demos;
 using OnlineStore.App.Data;
@@ -12,6 +13,10 @@ using OnlineStore.Domain.ValueObjects;
 using OnlineStore.Infrastructure.Events;
 using OnlineStore.Infrastructure.Payments;
 using OnlineStore.Infrastructure.Repositories;
+
+var configuration = new ConfigurationBuilder()
+    .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), optional: false)
+    .Build();
 
 const string CardNumber = "4111111111111111";
 const string Iban = "UA213223130000026007233566001";
@@ -179,6 +184,8 @@ foreach (var (name, policy) in discountPolicies)
 {
     Console.WriteLine($"  {name}: {mostExpensiveOrder.GetTotalWithDiscount(policy):0.00} UAH");
 }
+
+await ReportDemo.RunAsync(configuration, orderRepository.GetAll());
 
 static void PrintCustomer(Customer customer)
 {

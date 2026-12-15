@@ -17,6 +17,7 @@
 | 4 | Generics, колекції, LINQ | `lab/04-linq` |
 | 5 | Delegates, events, extension methods | `lab/05-delegates-events` |
 | 6 | Валідація та винятки | `lab/06-validation-exceptions` |
+| 7 | JSON, файли, конфігурація | `lab/07-json-files-config` |
 | 13–15 | Командний мініпроєкт | окремий репозиторій [360-assessment-miniproject](https://github.com/klimach/360-assessment-miniproject) |
 
 ## Структура
@@ -25,8 +26,8 @@
 src/
   OnlineStore.Domain/          сутності, value objects, правила
   OnlineStore.Application/     сервіси замовлень, статистика, абстракції (IPaymentMethod, IRepository<T>)
-  OnlineStore.Infrastructure/  оплата, in-memory репозиторій, підписники подій
-  OnlineStore.App/             консольний застосунок, тестові дані
+  OnlineStore.Infrastructure/  оплата, in-memory репозиторій, підписники подій, JSON-звіт
+  OnlineStore.App/             консольний застосунок, тестові дані, appsettings.json
 tests/
   OnlineStore.Domain.Tests/
   OnlineStore.Application.Tests/
@@ -106,3 +107,20 @@ Created ──Pay()──▶ Paid ──Ship()──▶ Shipped ──Deliver()�
 - `DiscountPolicies`: `NoDiscount`, `TenPercentDiscount`, `TwentyPercentDiscount` — `Func<decimal, decimal>`.
 - `OrderPredicates.IsLarge` — `Predicate<Order>` (`TotalAmount >= 5000`).
 - `OrderExtensions`: `IsLargeOrder()`, `GetSummary()` та `GetTotalWithDiscount(policy)` у C# 14 `extension` block.
+
+## JSON-звіт і конфігурація
+
+`OrderReport(OrderId, CustomerName, Total, Status, ItemsCount)` — record для експорту, будується з `Order` через `OrderReport.From()`; доменні сутності не змінюються.
+
+`JsonOrderReportStore` (`System.Text.Json`) зберігає список звітів у файл і зчитує його назад. Шлях і форматування беруться з `appsettings.json` (шлях відносно каталогу зібраного застосунку):
+
+```json
+{
+  "Storage": {
+    "FilePath": "data/orders-report.json",
+    "WriteIndented": true
+  }
+}
+```
+
+Після зчитування консоль виводить записи, кількість замовлень і загальну суму. Відсутній файл (`FileNotFoundException`) та некоректний JSON (`JsonException`) обробляються з повідомленням без завершення програми.
