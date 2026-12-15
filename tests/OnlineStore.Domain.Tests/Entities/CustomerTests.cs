@@ -1,5 +1,4 @@
 using OnlineStore.Domain.Entities;
-using OnlineStore.Domain.Exceptions;
 using OnlineStore.Domain.ValueObjects;
 
 namespace OnlineStore.Domain.Tests.Entities;
@@ -39,9 +38,9 @@ public class CustomerTests
     [InlineData("380501234567")]
     [InlineData("+38050")]
     [InlineData("+38050123456A")]
-    public void Initializer_WithInvalidPhoneNumber_ThrowsDomainException(string phoneNumber)
+    public void Initializer_WithInvalidPhoneNumber_ThrowsArgumentException(string phoneNumber)
     {
-        Assert.Throws<DomainException>(() => new Customer
+        Assert.Throws<ArgumentException>(() => new Customer
         {
             Name = "Oleksandr Klimach",
             Email = "oleksandr@example.com",
@@ -52,17 +51,17 @@ public class CustomerTests
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void Initializer_WithEmptyName_ThrowsDomainException(string name)
+    public void Initializer_WithEmptyName_ThrowsArgumentException(string name)
     {
-        Assert.Throws<DomainException>(() => new Customer { Name = name, Email = "oleksandr@example.com" });
+        Assert.Throws<ArgumentException>(() => new Customer { Name = name, Email = "oleksandr@example.com" });
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("oleksandr")]
     [InlineData("oleksandr@")]
-    public void Initializer_WithInvalidEmail_ThrowsDomainException(string email)
+    public void Initializer_WithInvalidEmail_ThrowsArgumentException(string email)
     {
-        Assert.Throws<DomainException>(() => new Customer { Name = "Oleksandr Klimach", Email = email });
+        Assert.Throws<ArgumentException>(() => new Customer { Name = "Oleksandr Klimach", Email = email });
     }
 }

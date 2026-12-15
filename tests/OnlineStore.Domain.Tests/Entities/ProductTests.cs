@@ -1,5 +1,4 @@
 using OnlineStore.Domain.Entities;
-using OnlineStore.Domain.Exceptions;
 
 namespace OnlineStore.Domain.Tests.Entities;
 
@@ -17,17 +16,17 @@ public class ProductTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void Constructor_WithNonPositivePrice_ThrowsDomainException(decimal price)
+    public void Constructor_WithNonPositivePrice_ThrowsArgumentOutOfRangeException(decimal price)
     {
-        Assert.Throws<DomainException>(() => new Product("Laptop", price));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Product("Laptop", price));
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
-    public void Constructor_WithEmptyName_ThrowsDomainException(string name)
+    public void Constructor_WithEmptyName_ThrowsArgumentException(string name)
     {
-        Assert.Throws<DomainException>(() => new Product(name, 100m));
+        Assert.Throws<ArgumentException>(() => new Product(name, 100m));
     }
 
     [Fact]
@@ -43,11 +42,11 @@ public class ProductTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void ChangePrice_WithNonPositivePrice_ThrowsDomainException(decimal price)
+    public void ChangePrice_WithNonPositivePrice_ThrowsArgumentOutOfRangeException(decimal price)
     {
         var product = new Product("Laptop", 45000m);
 
-        Assert.Throws<DomainException>(() => product.ChangePrice(price));
+        Assert.Throws<ArgumentOutOfRangeException>(() => product.ChangePrice(price));
         Assert.Equal(45000m, product.Price);
     }
 }

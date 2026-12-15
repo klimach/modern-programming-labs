@@ -1,6 +1,5 @@
 using System.Net.Mail;
 using OnlineStore.Domain.Common;
-using OnlineStore.Domain.Exceptions;
 using OnlineStore.Domain.ValueObjects;
 
 namespace OnlineStore.Domain.Entities;
@@ -12,7 +11,7 @@ public sealed class Customer : Entity
         get;
         init => field = !string.IsNullOrWhiteSpace(value)
             ? value
-            : throw new DomainException("Customer name cannot be empty.");
+            : throw new ArgumentException("Customer name cannot be empty.", nameof(Name));
     }
 
     public required string Email
@@ -20,7 +19,7 @@ public sealed class Customer : Entity
         get;
         init => field = MailAddress.TryCreate(value, out _)
             ? value
-            : throw new DomainException("Customer email is invalid.");
+            : throw new ArgumentException("Customer email is invalid.", nameof(Email));
     }
 
     public Address? Address { get; init; }
@@ -30,7 +29,7 @@ public sealed class Customer : Entity
         get;
         init => field = value is null || IsValidPhoneNumber(value)
             ? value
-            : throw new DomainException("Customer phone number is invalid.");
+            : throw new ArgumentException("Customer phone number is invalid.", nameof(PhoneNumber));
     }
 
     // International format: "+" followed by 10-15 digits, e.g. +380501234567.

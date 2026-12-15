@@ -1,4 +1,3 @@
-using OnlineStore.Domain.Exceptions;
 using OnlineStore.Domain.ValueObjects;
 
 namespace OnlineStore.Domain.Tests.ValueObjects;
@@ -52,9 +51,9 @@ public class AddressTests
     [InlineData("", "Shevchenka", "12")]
     [InlineData("Poltava", "  ", "12")]
     [InlineData("Poltava", "Shevchenka", "")]
-    public void Constructor_WithEmptyPart_ThrowsDomainException(string city, string street, string building)
+    public void Constructor_WithEmptyPart_ThrowsArgumentException(string city, string street, string building)
     {
-        Assert.Throws<DomainException>(() => new Address(city, street, building, "36000"));
+        Assert.Throws<ArgumentException>(() => new Address(city, street, building, "36000"));
     }
 
     [Theory]
@@ -62,8 +61,8 @@ public class AddressTests
     [InlineData("3600")]
     [InlineData("360000")]
     [InlineData("36A00")]
-    public void Constructor_WithInvalidPostalCode_ThrowsDomainException(string postalCode)
+    public void Constructor_WithInvalidPostalCode_ThrowsArgumentException(string postalCode)
     {
-        Assert.Throws<DomainException>(() => new Address("Poltava", "Shevchenka", "12", postalCode));
+        Assert.Throws<ArgumentException>(() => new Address("Poltava", "Shevchenka", "12", postalCode));
     }
 }

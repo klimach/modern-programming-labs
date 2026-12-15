@@ -54,11 +54,11 @@ public class OrderTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void AddItem_WithNonPositiveQuantity_ThrowsDomainException(int quantity)
+    public void AddItem_WithNonPositiveQuantity_ThrowsArgumentOutOfRangeException(int quantity)
     {
         var order = new Order(_customer);
 
-        Assert.Throws<DomainException>(() => order.AddItem(_mouse, quantity));
+        Assert.Throws<ArgumentOutOfRangeException>(() => order.AddItem(_mouse, quantity));
         Assert.Empty(order.Items);
     }
 
@@ -89,11 +89,11 @@ public class OrderTests
     }
 
     [Fact]
-    public void RemoveItem_WithMissingProduct_ThrowsDomainException()
+    public void RemoveItem_WithMissingProduct_ThrowsArgumentException()
     {
         var order = new Order(_customer);
 
-        Assert.Throws<DomainException>(() => order.RemoveItem(_mouse.Id));
+        Assert.Throws<ArgumentException>(() => order.RemoveItem(_mouse.Id));
     }
 
     [Fact]
@@ -111,12 +111,12 @@ public class OrderTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void ChangeItemQuantity_WithNonPositiveQuantity_ThrowsDomainException(int quantity)
+    public void ChangeItemQuantity_WithNonPositiveQuantity_ThrowsArgumentOutOfRangeException(int quantity)
     {
         var order = new Order(_customer);
         order.AddItem(_mouse, 1);
 
-        Assert.Throws<DomainException>(() => order.ChangeItemQuantity(_mouse.Id, quantity));
+        Assert.Throws<ArgumentOutOfRangeException>(() => order.ChangeItemQuantity(_mouse.Id, quantity));
         Assert.Equal(1, Assert.Single(order.Items).Quantity);
     }
 
@@ -146,50 +146,63 @@ public class OrderTests
     }
 
     [Fact]
-    public void Pay_WhenAlreadyPaid_ThrowsDomainException()
+    public void Pay_WhenAlreadyPaid_ThrowsInvalidOperationException()
     {
         var order = CreateOrderWithMouse();
         order.Pay(CreateReceipt(order.TotalAmount));
 
-        Assert.Throws<DomainException>(() => order.Pay(CreateReceipt(order.TotalAmount)));
+        Assert.Throws<InvalidOperationException>(() => order.Pay(CreateReceipt(order.TotalAmount)));
     }
 
     [Fact]
-    public void Pay_WhenCancelled_ThrowsDomainException()
+    public void Pay_WhenCancelled_ThrowsInvalidOperationException()
     {
         var order = CreateOrderWithMouse();
         order.Cancel();
 
-        Assert.Throws<DomainException>(() => order.Pay(CreateReceipt(order.TotalAmount)));
+        Assert.Throws<InvalidOperationException>(() => order.Pay(CreateReceipt(order.TotalAmount)));
         Assert.Equal(OrderStatus.Cancelled, order.Status);
     }
 
     [Fact]
-    public void Pay_WhenEmpty_ThrowsDomainException()
+    public void Pay_WhenEmpty_ThrowsInvalidOperationException()
     {
         var order = new Order(_customer);
 
-        Assert.Throws<DomainException>(() => order.Pay(CreateReceipt(100m)));
+        Assert.Throws<InvalidOperationException>(() => order.Pay(CreateReceipt(100m)));
     }
 
     [Fact]
-    public void Pay_WithAmountDifferentFromTotal_ThrowsDomainException()
+    public void Pay_WithAmountDifferentFromTotal_ThrowsDomainRuleViolationException()
     {
         var order = CreateOrderWithMouse();
 
-        Assert.Throws<DomainException>(() => order.Pay(CreateReceipt(order.TotalAmount - 1)));
+        Assert.Throws<DomainRuleViolationException>(() => order.Pay(CreateReceipt(order.TotalAmount - 1)));
         Assert.Equal(OrderStatus.Created, order.Status);
     }
 
     [Fact]
-    public void ModifyingItems_WhenPaid_ThrowsDomainException()
+    public void Pay_WithAmountDifferentFromTotal_KeepsOrderUnpaid()
+    {
+        var order = new Order(_customer);
+        order.AddItem(_mouse, 1);
+
+        var exception = Assert.Throws<DomainRuleViolationException>(() => order.Pay(CreateReceipt(1m)));
+
+        Assert.Equal(DomainRules.PaymentMatchesOrderTotal, exception.Rule);
+        Assert.Equal(OrderStatus.Created, order.Status);
+        Assert.Null(order.Payment);
+    }
+
+    [Fact]
+    public void ModifyingItems_WhenPaid_ThrowsInvalidOperationException()
     {
         var order = CreateOrderWithMouse();
         order.Pay(CreateReceipt(order.TotalAmount));
 
-        Assert.Throws<DomainException>(() => order.AddItem(_laptop, 1));
-        Assert.Throws<DomainException>(() => order.RemoveItem(_mouse.Id));
-        Assert.Throws<DomainException>(() => order.ChangeItemQuantity(_mouse.Id, 2));
+        Assert.Throws<InvalidOperationException>(() => order.AddItem(_laptop, 1));
+        Assert.Throws<InvalidOperationException>(() => order.RemoveItem(_mouse.Id));
+        Assert.Throws<InvalidOperationException>(() => order.ChangeItemQuantity(_mouse.Id, 2));
     }
 
     [Fact]
@@ -203,22 +216,22 @@ public class OrderTests
     }
 
     [Fact]
-    public void Cancel_WhenPaid_ThrowsDomainException()
+    public void Cancel_WhenPaid_ThrowsInvalidOperationException()
     {
         var order = CreateOrderWithMouse();
         order.Pay(CreateReceipt(order.TotalAmount));
 
-        Assert.Throws<DomainException>(order.Cancel);
+        Assert.Throws<InvalidOperationException>(order.Cancel);
         Assert.Equal(OrderStatus.Paid, order.Status);
     }
 
     [Fact]
-    public void Cancel_WhenAlreadyCancelled_ThrowsDomainException()
+    public void Cancel_WhenAlreadyCancelled_ThrowsInvalidOperationException()
     {
         var order = CreateOrderWithMouse();
         order.Cancel();
 
-        Assert.Throws<DomainException>(order.Cancel);
+        Assert.Throws<InvalidOperationException>(order.Cancel);
     }
 
     [Fact]
@@ -232,23 +245,23 @@ public class OrderTests
     }
 
     [Fact]
-    public void Ship_WhenNotPaid_ThrowsDomainException()
+    public void Ship_WhenNotPaid_ThrowsInvalidOperationException()
     {
         var order = CreateOrderWithMouse();
 
-        Assert.Throws<DomainException>(order.Ship);
+        Assert.Throws<InvalidOperationException>(order.Ship);
         Assert.Equal(OrderStatus.Created, order.Status);
     }
 
     [Fact]
-    public void Ship_WhenCustomerHasNoAddress_ThrowsDomainException()
+    public void Ship_WhenCustomerHasNoAddress_ThrowsDomainRuleViolationException()
     {
         var customer = new Customer { Name = "Oleksandr Klimach", Email = "oleksandr@example.com" };
         var order = new Order(customer);
         order.AddItem(_mouse, 1);
         order.Pay(CreateReceipt(order.TotalAmount));
 
-        Assert.Throws<DomainException>(order.Ship);
+        Assert.Throws<DomainRuleViolationException>(order.Ship);
         Assert.Equal(OrderStatus.Paid, order.Status);
     }
 
@@ -264,25 +277,25 @@ public class OrderTests
     }
 
     [Fact]
-    public void Deliver_WhenNotShipped_ThrowsDomainException()
+    public void Deliver_WhenNotShipped_ThrowsInvalidOperationException()
     {
         var order = CreatePaidOrder();
 
-        Assert.Throws<DomainException>(order.Deliver);
+        Assert.Throws<InvalidOperationException>(order.Deliver);
         Assert.Equal(OrderStatus.Paid, order.Status);
     }
 
     [Fact]
-    public void Pay_WhenShipped_ThrowsDomainException()
+    public void Pay_WhenShipped_ThrowsInvalidOperationException()
     {
         var order = CreatePaidOrder();
         order.Ship();
 
-        Assert.Throws<DomainException>(() => order.Pay(CreateReceipt(order.TotalAmount)));
+        Assert.Throws<InvalidOperationException>(() => order.Pay(CreateReceipt(order.TotalAmount)));
     }
 
     [Fact]
-    public void Cancel_WhenShippedOrDelivered_ThrowsDomainException()
+    public void Cancel_WhenShippedOrDelivered_ThrowsInvalidOperationException()
     {
         var shipped = CreatePaidOrder();
         shipped.Ship();
@@ -290,8 +303,8 @@ public class OrderTests
         delivered.Ship();
         delivered.Deliver();
 
-        Assert.Throws<DomainException>(shipped.Cancel);
-        Assert.Throws<DomainException>(delivered.Cancel);
+        Assert.Throws<InvalidOperationException>(shipped.Cancel);
+        Assert.Throws<InvalidOperationException>(delivered.Cancel);
     }
 
     [Theory]

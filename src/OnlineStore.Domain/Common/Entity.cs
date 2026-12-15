@@ -1,5 +1,3 @@
-using OnlineStore.Domain.Exceptions;
-
 namespace OnlineStore.Domain.Common;
 
 public abstract class Entity : IEquatable<Entity>
@@ -15,7 +13,7 @@ public abstract class Entity : IEquatable<Entity>
     {
         if (id == Guid.Empty)
         {
-            throw new DomainException("Entity id cannot be empty.");
+            throw new ArgumentException("Entity id cannot be empty.", nameof(id));
         }
 
         Id = id;

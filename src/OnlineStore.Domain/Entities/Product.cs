@@ -1,5 +1,4 @@
 using OnlineStore.Domain.Common;
-using OnlineStore.Domain.Exceptions;
 
 namespace OnlineStore.Domain.Entities;
 
@@ -12,7 +11,7 @@ public sealed class Product : Entity
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new DomainException("Product name cannot be empty.");
+            throw new ArgumentException("Product name cannot be empty.", nameof(name));
         }
 
         EnsurePriceIsPositive(price);
@@ -32,7 +31,7 @@ public sealed class Product : Entity
     {
         if (price <= 0)
         {
-            throw new DomainException("Product price must be greater than zero.");
+            throw new ArgumentOutOfRangeException(nameof(price), "Product price must be greater than zero.");
         }
     }
 }

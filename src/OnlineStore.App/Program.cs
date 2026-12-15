@@ -1,5 +1,6 @@
 using System.Text;
 using OnlineStore.App;
+using OnlineStore.App.Demos;
 using OnlineStore.App.Data;
 using OnlineStore.App.Utils;
 using OnlineStore.Application.Orders;
@@ -7,7 +8,6 @@ using OnlineStore.Application.Orders.Discounts;
 using OnlineStore.Application.Payments;
 using OnlineStore.Application.Statistics;
 using OnlineStore.Domain.Entities;
-using OnlineStore.Domain.Exceptions;
 using OnlineStore.Domain.ValueObjects;
 using OnlineStore.Infrastructure.Events;
 using OnlineStore.Infrastructure.Payments;
@@ -93,21 +93,7 @@ var cancelledOrder = new Order(customer);
 cancelledOrder.AddItem(mouse, 1);
 orderService.Cancel(cancelledOrder);
 
-Console.WriteLine();
-Console.WriteLine("Validation:");
-TryRun("Pay the order twice", () => orderService.Pay(cardOrder, new CardPayment(CardNumber)));
-TryRun("Pay a cancelled order", () => orderService.Pay(cancelledOrder, new BankTransferPayment(Iban)));
-TryRun("Add item to a paid order", () => cardOrder.AddItem(headphones, 1));
-TryRun("Create product with price 0", () => new Product("Gift card", 0m));
-TryRun("Change product price to negative", () => laptop.ChangePrice(-1m));
-TryRun("Add item with quantity 0", () => new Order(customer).AddItem(mouse, 0));
-TryRun("Change quantity in a paid order", () => cardOrder.ChangeItemQuantity(mouse.Id, 5));
-TryRun("Use invalid card number", () => new CardPayment("4111111111111112"));
-TryRun("Ship order without delivery address", smallOrder.Ship);
-TryRun("Deliver order that is not shipped", smallOrder.Deliver);
-TryRun("Cancel delivered order", transferOrder.Cancel);
-TryRun("Create address with invalid postal code", () => new Address("Poltava", "Shevchenka", "12", "3600"));
-TryRun("Create customer with invalid phone", () => new Customer { Name = "Test", Email = "test@example.com", PhoneNumber = "0501234567" });
+ValidationDemo.Run(orderService, customer, guest);
 
 var customerRepository = new InMemoryRepository<Customer>();
 var productRepository = new InMemoryRepository<Product>();
@@ -218,15 +204,3 @@ static void PrintOrder(Order order)
     Console.WriteLine($"  Transaction: {order.Payment?.TransactionId}");
 }
 
-static void TryRun(string description, Action action)
-{
-    try
-    {
-        action();
-        Console.WriteLine($"  {description}: OK");
-    }
-    catch (Exception exception) when (exception is DomainException or ArgumentException)
-    {
-        Console.WriteLine($"  {description}: {exception.Message}");
-    }
-}

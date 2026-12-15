@@ -1,5 +1,3 @@
-using OnlineStore.Domain.Exceptions;
-
 namespace OnlineStore.Domain.Entities;
 
 public sealed class OrderItem
@@ -33,11 +31,11 @@ public sealed class OrderItem
         Quantity = quantity;
     }
 
-    private static void EnsureQuantityIsPositive(int quantity)
+    internal static void EnsureQuantityIsPositive(int quantity)
     {
         if (quantity <= 0)
         {
-            throw new DomainException("Quantity must be greater than zero.");
+            throw new ArgumentOutOfRangeException(nameof(quantity), "Quantity must be greater than zero.");
         }
     }
 }
