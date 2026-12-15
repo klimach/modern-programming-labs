@@ -186,6 +186,7 @@ foreach (var (name, policy) in discountPolicies)
 }
 
 await ReportDemo.RunAsync(configuration, orderRepository.GetAll());
+await ContactsDemo.RunAsync(configuration);
 
 static void PrintCustomer(Customer customer)
 {
