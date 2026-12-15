@@ -1,5 +1,4 @@
 using OnlineStore.Domain.Common;
-using OnlineStore.Domain.Exceptions;
 
 namespace OnlineStore.Domain.Tests.Common;
 
@@ -40,9 +39,9 @@ public class EntityTests
     }
 
     [Fact]
-    public void Constructor_WithEmptyId_ThrowsDomainException()
+    public void Constructor_WithEmptyId_ThrowsArgumentException()
     {
-        Assert.Throws<DomainException>(() => new TestEntity(Guid.Empty));
+        Assert.Throws<ArgumentException>(() => new TestEntity(Guid.Empty));
     }
 
     private sealed class TestEntity(Guid id) : Entity(id);

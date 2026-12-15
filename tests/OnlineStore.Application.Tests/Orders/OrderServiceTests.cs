@@ -1,7 +1,8 @@
 using OnlineStore.Application.Orders;
+using OnlineStore.Application.Payments;
 using OnlineStore.Domain.Entities;
 using OnlineStore.Domain.Enums;
-using OnlineStore.Domain.Exceptions;
+using OnlineStore.Domain.ValueObjects;
 using OnlineStore.Infrastructure.Events;
 using OnlineStore.Infrastructure.Payments;
 
@@ -43,8 +44,22 @@ public class OrderServiceTests
         var raisedCount = 0;
         _service.OrderPaid += (_, _) => raisedCount++;
 
-        Assert.Throws<DomainException>(() => _service.Pay(order, new CardPayment(CardNumber)));
+        Assert.Throws<InvalidOperationException>(() => _service.Pay(order, new CardPayment(CardNumber)));
 
+        Assert.Equal(0, raisedCount);
+    }
+
+    [Fact]
+    public void Pay_WhenPaymentMethodFails_KeepsOrderUnpaidAndDoesNotRaiseOrderPaid()
+    {
+        var order = CreateOrder();
+        var raisedCount = 0;
+        _service.OrderPaid += (_, _) => raisedCount++;
+
+        Assert.Throws<InvalidOperationException>(() => _service.Pay(order, new FailingPaymentMethod()));
+
+        Assert.Equal(OrderStatus.Created, order.Status);
+        Assert.Null(order.Payment);
         Assert.Equal(0, raisedCount);
     }
 
@@ -80,5 +95,12 @@ public class OrderServiceTests
         order.AddItem(_mouse, 1);
 
         return order;
+    }
+
+    private sealed class FailingPaymentMethod : IPaymentMethod
+    {
+        public string Name => "Declined card";
+
+        public PaymentReceipt Pay(decimal amount) => throw new InvalidOperationException("Payment was declined.");
     }
 }
