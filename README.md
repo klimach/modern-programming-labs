@@ -18,6 +18,7 @@
 | 5 | Delegates, events, extension methods | `lab/05-delegates-events` |
 | 6 | Валідація та винятки | `lab/06-validation-exceptions` |
 | 7 | JSON, файли, конфігурація | `lab/07-json-files-config` |
+| 8 | Async, HTTP | `lab/08-async-http` |
 | 13–15 | Командний мініпроєкт | окремий репозиторій [360-assessment-miniproject](https://github.com/klimach/360-assessment-miniproject) |
 
 ## Структура
@@ -26,7 +27,7 @@
 src/
   OnlineStore.Domain/          сутності, value objects, правила
   OnlineStore.Application/     сервіси замовлень, статистика, абстракції (IPaymentMethod, IRepository<T>)
-  OnlineStore.Infrastructure/  оплата, in-memory репозиторій, підписники подій, JSON-звіт
+  OnlineStore.Infrastructure/  оплата, in-memory репозиторій, підписники подій, JSON-звіт, HTTP-клієнт
   OnlineStore.App/             консольний застосунок, тестові дані, appsettings.json
 tests/
   OnlineStore.Domain.Tests/
@@ -124,3 +125,18 @@ Created ──Pay()──▶ Paid ──Ship()──▶ Shipped ──Deliver()�
 ```
 
 Після зчитування консоль виводить записи, кількість замовлень і загальну суму. Відсутній файл (`FileNotFoundException`) та некоректний JSON (`JsonException`) обробляються з повідомленням без завершення програми.
+
+## Зовнішні контакти (HTTP)
+
+`ExternalContactsClient.GetUserAsync(int id, CancellationToken token)` отримує `ExternalUser(Id, Name, Email)` з [JSONPlaceholder](https://jsonplaceholder.typicode.com/) через один `HttpClient`; 404 → `null`. Адреса та тайм-аут — у `appsettings.json`:
+
+```json
+"ExternalApi": {
+  "BaseUrl": "https://jsonplaceholder.typicode.com/",
+  "TimeoutSeconds": 10
+}
+```
+
+Консоль завантажує контакти 1–3 через `Task.WhenAll`, виводить їх у розділі «Контакти покупців» і порівнює час послідовних та одночасних запитів (`Stopwatch`). Обробляються неіснуючий користувач, недоступний сервер (`HttpRequestException`) і тайм-аут (`OperationCanceledException`).
+
+`ExternalUser` — DTO зовнішнього довідника з тестовими даними; на відміну від `Customer`, він не має адреси, замовлень і доменних правил, тому замовлення з нього не створюються.
