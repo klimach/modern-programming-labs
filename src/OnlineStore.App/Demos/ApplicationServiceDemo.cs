@@ -13,7 +13,7 @@ public static class ApplicationServiceDemo
 {
     private const string CardNumber = "4111111111111111";
 
-    public static void Run(IServiceProvider services)
+    public static async Task RunAsync(IServiceProvider services)
     {
         var orders = services.GetRequiredService<IRepository<Order>>().GetAll();
         var notifications = services.GetRequiredService<INotificationService>();
@@ -25,8 +25,8 @@ public static class ApplicationServiceDemo
         var createdOrder = orders.First(order => order.Status == OrderStatus.Created);
         var cancelledOrder = orders.First(order => order.Status == OrderStatus.Cancelled);
 
-        Pay(applicationService, createdOrder);
-        Pay(applicationService, cancelledOrder);
+        await PayAsync(applicationService, createdOrder);
+        await PayAsync(applicationService, cancelledOrder);
 
         if (notifications is InMemoryNotificationService inMemory)
         {
@@ -37,11 +37,11 @@ public static class ApplicationServiceDemo
         }
     }
 
-    private static void Pay(OrderApplicationService applicationService, Order order)
+    private static async Task PayAsync(OrderApplicationService applicationService, Order order)
     {
         try
         {
-            applicationService.PayOrder(order.Id, new CardPayment(CardNumber));
+            await applicationService.PayOrderAsync(order.Id, new CardPayment(CardNumber));
             Console.WriteLine($"  Order {order.Id}: {order.Status}");
         }
         catch (InvalidOperationException exception)

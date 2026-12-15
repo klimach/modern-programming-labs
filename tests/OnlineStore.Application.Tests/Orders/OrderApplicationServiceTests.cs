@@ -14,21 +14,24 @@ public class OrderApplicationServiceTests
 
     private readonly Customer _customer = new() { Name = "Maksym Tkachenko", Email = "maksym@example.com" };
     private readonly InMemoryRepository<Order> _orders = new();
+    private readonly InMemoryRepository<Customer> _customers = new();
+    private readonly InMemoryRepository<Product> _products = new();
     private readonly InMemoryNotificationService _notifications = new();
     private readonly RecordingLogger _logger = new();
     private readonly OrderApplicationService _service;
 
     public OrderApplicationServiceTests()
     {
-        _service = new OrderApplicationService(_orders, new OrderService(), _notifications, _logger);
+        _service = new OrderApplicationService(
+            new InMemoryOrderRepository(_orders), _customers, _products, new OrderService(), _notifications, _logger);
     }
 
     [Fact]
-    public void PayOrder_NotifiesCustomerAndLogsInformation()
+    public async Task PayOrderAsync_NotifiesCustomerAndLogsInformation()
     {
         var order = AddOrder();
 
-        _service.PayOrder(order.Id, new CardPayment(CardNumber));
+        await _service.PayOrderAsync(order.Id, new CardPayment(CardNumber));
 
         Assert.Equal(OrderStatus.Paid, order.Status);
         var notification = Assert.Single(_notifications.Sent);
@@ -37,12 +40,12 @@ public class OrderApplicationServiceTests
     }
 
     [Fact]
-    public void PayOrder_WhenCancelled_LogsWarningAndDoesNotNotify()
+    public async Task PayOrderAsync_WhenCancelled_LogsWarningAndDoesNotNotify()
     {
         var order = AddOrder();
         order.Cancel();
 
-        Assert.Throws<InvalidOperationException>(() => _service.PayOrder(order.Id, new CardPayment(CardNumber)));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.PayOrderAsync(order.Id, new CardPayment(CardNumber)));
 
         Assert.Equal(OrderStatus.Cancelled, order.Status);
         Assert.Empty(_notifications.Sent);
@@ -50,10 +53,33 @@ public class OrderApplicationServiceTests
     }
 
     [Fact]
-    public void PayOrder_WhenOrderIsMissing_ThrowsKeyNotFoundException()
+    public async Task PayOrderAsync_WhenOrderIsMissing_ThrowsKeyNotFoundException()
     {
-        Assert.Throws<KeyNotFoundException>(() => _service.PayOrder(Guid.NewGuid(), new CardPayment(CardNumber)));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _service.PayOrderAsync(Guid.NewGuid(), new CardPayment(CardNumber)));
         Assert.Empty(_notifications.Sent);
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_AddsOrderWithCatalogProducts()
+    {
+        _customers.Add(_customer);
+        var mouse = new Product("Mouse", 800m);
+        _products.Add(mouse);
+
+        var order = await _service.CreateOrderAsync(_customer.Id, [new OrderLine(mouse.Id, 2)]);
+
+        Assert.Same(order, await _service.GetOrderAsync(order.Id));
+        Assert.Equal(1600m, order.TotalAmount);
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_WithUnknownProduct_ThrowsAndDoesNotSave()
+    {
+        _customers.Add(_customer);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _service.CreateOrderAsync(_customer.Id, [new OrderLine(Guid.NewGuid(), 1)]));
+
+        Assert.Empty(await _service.GetOrdersAsync());
     }
 
     private Order AddOrder()

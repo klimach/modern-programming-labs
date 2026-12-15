@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using OnlineStore.Application.Notifications;
 using OnlineStore.Application.Orders;
 using OnlineStore.Application.Repositories;
@@ -7,15 +9,21 @@ using OnlineStore.Application.Statistics;
 using OnlineStore.Infrastructure.Notifications;
 using OnlineStore.Infrastructure.Repositories;
 
-namespace OnlineStore.App;
+namespace OnlineStore.Infrastructure;
 
-// Composition root: the only place that knows which implementation stands behind each abstraction.
+// Shared composition root for the console app and the API: the only place that knows
+// which implementation stands behind each abstraction.
 public static class DependencyInjection
 {
     public static IServiceCollection AddOnlineStore(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton(typeof(IRepository<>), typeof(InMemoryRepository<>));
-        services.AddSingleton(_ => new OrderService(message => Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}")));
+        services.TryAddSingleton<IOrderRepository, InMemoryOrderRepository>();
+        services.TryAddSingleton(provider =>
+        {
+            var logger = provider.GetRequiredService<ILogger<OrderService>>();
+            return new OrderService(message => logger.LogInformation("{Message}", message));
+        });
         services.AddSingleton<OrderStatisticsService>();
         services.AddTransient<OrderApplicationService>();
 

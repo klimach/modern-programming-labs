@@ -1,0 +1,49 @@
+@baseUrl = http://localhost:5276
+
+### OpenAPI document
+GET {{baseUrl}}/openapi/v1.json
+
+### Customers and products (ids for the requests below)
+# @name customers
+GET {{baseUrl}}/customers
+
+###
+# @name products
+GET {{baseUrl}}/products
+
+### Orders, optionally filtered by status
+GET {{baseUrl}}/orders?status=Paid
+
+### Create an order -> 201
+# @name createOrder
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "customerId": "{{customers.response.body.$[0].id}}",
+  "items": [
+    { "productId": "{{products.response.body.$[0].id}}", "quantity": 1 },
+    { "productId": "{{products.response.body.$[8].id}}", "quantity": 2 }
+  ]
+}
+
+### Get the created order -> 200
+GET {{baseUrl}}/orders/{{createOrder.response.body.$.id}}
+
+### Pay the order -> 200, repeat -> 409
+POST {{baseUrl}}/orders/{{createOrder.response.body.$.id}}/pay
+Content-Type: application/json
+
+{ "cardNumber": "4111111111111111" }
+
+### Missing order -> 404
+GET {{baseUrl}}/orders/00000000-0000-0000-0000-000000000001
+
+### Invalid quantity -> 400
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "customerId": "{{customers.response.body.$[0].id}}",
+  "items": [{ "productId": "{{products.response.body.$[0].id}}", "quantity": 0 }]
+}

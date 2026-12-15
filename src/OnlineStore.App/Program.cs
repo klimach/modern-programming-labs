@@ -4,7 +4,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OnlineStore.App;
 using OnlineStore.App.Demos;
-using OnlineStore.App.Data;
 using OnlineStore.App.Utils;
 using OnlineStore.Application.Orders;
 using OnlineStore.Application.Orders.Discounts;
@@ -13,6 +12,8 @@ using OnlineStore.Application.Repositories;
 using OnlineStore.Application.Statistics;
 using OnlineStore.Domain.Entities;
 using OnlineStore.Domain.ValueObjects;
+using OnlineStore.Infrastructure;
+using OnlineStore.Infrastructure.Data;
 using OnlineStore.Infrastructure.Events;
 using OnlineStore.Infrastructure.Payments;
 
@@ -28,6 +29,8 @@ builder.Logging.AddSimpleConsole(options =>
     options.SingleLine = true;
     options.TimestampFormat = "HH:mm:ss ";
 });
+// The console demo prints OrderService messages directly, so they stay in order with the rest of the output.
+builder.Services.AddSingleton(_ => new OrderService(message => Console.WriteLine($"[{DateTime.Now:HH:mm:ss}] {message}")));
 builder.Services.AddOnlineStore(builder.Configuration);
 
 using var host = builder.Build();
@@ -204,7 +207,7 @@ foreach (var (name, policy) in discountPolicies)
 await ReportDemo.RunAsync(configuration, orderRepository.GetAll());
 await ContactsDemo.RunAsync(configuration);
 
-ApplicationServiceDemo.Run(services);
+await ApplicationServiceDemo.RunAsync(services);
 
 static void PrintCustomer(Customer customer)
 {
@@ -229,4 +232,3 @@ static void PrintOrder(Order order)
     Console.WriteLine($"  Paid with: {order.Payment?.PaymentMethod}");
     Console.WriteLine($"  Transaction: {order.Payment?.TransactionId}");
 }
-

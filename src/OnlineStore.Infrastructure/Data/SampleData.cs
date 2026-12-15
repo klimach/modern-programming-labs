@@ -5,7 +5,7 @@ using OnlineStore.Domain.Enums;
 using OnlineStore.Domain.ValueObjects;
 using OnlineStore.Infrastructure.Payments;
 
-namespace OnlineStore.App.Data;
+namespace OnlineStore.Infrastructure.Data;
 
 public static class SampleData
 {
