@@ -11,7 +11,7 @@ public static class SampleData
 {
     private const string CardNumber = "4111111111111111";
 
-    private static readonly OrderPaymentService PaymentService = new();
+    private static readonly OrderService OrderService = new();
 
     public static void Seed(IRepository<Customer> customers, IRepository<Product> products, IRepository<Order> orders)
     {
@@ -97,7 +97,7 @@ public static class SampleData
 
         if (status >= OrderStatus.Paid)
         {
-            PaymentService.Pay(order, new CardPayment(CardNumber));
+            OrderService.Pay(order, new CardPayment(CardNumber));
         }
 
         if (status >= OrderStatus.Shipped)
