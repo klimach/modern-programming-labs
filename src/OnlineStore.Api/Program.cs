@@ -1,7 +1,5 @@
 using OnlineStore.Api.Endpoints;
 using OnlineStore.Api.ErrorHandling;
-using OnlineStore.Application.Repositories;
-using OnlineStore.Domain.Entities;
 using OnlineStore.Infrastructure;
 using OnlineStore.Infrastructure.Data;
 
@@ -10,6 +8,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
+builder.Services.AddOnlineStoreDatabase(
+    builder.Configuration.GetConnectionString("Default")
+        ?? throw new InvalidOperationException("ConnectionStrings:Default is not configured."));
 builder.Services.AddOnlineStore(builder.Configuration);
 
 var app = builder.Build();
@@ -24,9 +25,6 @@ if (app.Environment.IsDevelopment())
 app.MapCatalogEndpoints();
 app.MapOrderEndpoints();
 
-SampleData.Seed(
-    app.Services.GetRequiredService<IRepository<Customer>>(),
-    app.Services.GetRequiredService<IRepository<Product>>(),
-    app.Services.GetRequiredService<IRepository<Order>>());
+await DatabaseInitializer.InitializeAsync(app.Services);
 
 app.Run();
