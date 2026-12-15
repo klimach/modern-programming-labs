@@ -21,6 +21,7 @@
 | 8 | Async, HTTP | `lab/08-async-http` |
 | 9 | Модульні тести | `lab/09-unit-tests` |
 | 10 | SOLID, DI, logging | `lab/10-solid-di-logging` |
+| 11 | ASP.NET Core Minimal API | `lab/11-aspnet-api` |
 | 13–15 | Командний мініпроєкт | окремий репозиторій [360-assessment-miniproject](https://github.com/klimach/360-assessment-miniproject) |
 
 ## Структура
@@ -29,8 +30,9 @@
 src/
   OnlineStore.Domain/          сутності, value objects, правила
   OnlineStore.Application/     сервіси замовлень, статистика, абстракції (IPaymentMethod, IRepository<T>, INotificationService)
-  OnlineStore.Infrastructure/  оплата, in-memory репозиторій, підписники подій, сповіщення, JSON-звіт, HTTP-клієнт
-  OnlineStore.App/             консольний застосунок (Generic Host, DI), тестові дані, appsettings.json
+  OnlineStore.Infrastructure/  оплата, репозиторії, підписники подій, сповіщення, JSON-звіт, HTTP-клієнт, тестові дані, реєстрація DI
+  OnlineStore.App/             консольний застосунок (Generic Host)
+  OnlineStore.Api/             ASP.NET Core Minimal API
 tests/
   OnlineStore.Domain.Tests/
   OnlineStore.Application.Tests/
@@ -41,6 +43,7 @@ tests/
 
 ```bash
 dotnet run --project src/OnlineStore.App
+dotnet run --project src/OnlineStore.Api   # http://localhost:5276
 dotnet test
 ```
 
@@ -145,13 +148,13 @@ Created ──Pay()──▶ Paid ──Ship()──▶ Shipped ──Deliver()�
 
 ## DI та логування
 
-`OrderApplicationService.PayOrder(orderId, paymentMethod)` знаходить замовлення, оплачує його через `OrderService` (правила лишаються в `Order`), надсилає сповіщення через `INotificationService` і пише в `ILogger<OrderApplicationService>`: `Information` перед оплатою та після неї, `Warning` — якщо оплату відхилено (наприклад, скасоване замовлення); виняток передається далі.
+`OrderApplicationService.PayOrderAsync(orderId, paymentMethod)` знаходить замовлення, оплачує його через `OrderService` (правила лишаються в `Order`), надсилає сповіщення через `INotificationService` і пише в `ILogger<OrderApplicationService>`: `Information` перед оплатою та після неї, `Warning` — якщо оплату відхилено (наприклад, скасоване замовлення); виняток передається далі.
 
 | Інтерфейс | Реалізації |
 |---|---|
 | `INotificationService` | `ConsoleNotificationService`, `InMemoryNotificationService` |
 
-Composition root — `DependencyInjection.AddOnlineStore()` у `OnlineStore.App` (Generic Host): репозиторії, `OrderService`, `OrderStatisticsService` — singleton, `OrderApplicationService` — transient. Реалізація сповіщень обирається в `appsettings.json` без змін сервісу:
+Composition root — `DependencyInjection.AddOnlineStore()` в `OnlineStore.Infrastructure`, спільний для консолі (Generic Host) та API: репозиторії, `OrderService`, `OrderStatisticsService` — singleton, `OrderApplicationService` — transient. Реалізація сповіщень обирається в `appsettings.json` без змін сервісу:
 
 ```json
 "Notifications": { "Channel": "Console" }
@@ -162,11 +165,25 @@ dotnet run --project src/OnlineStore.App -- --Notifications:Channel=InMemory
 ```
 
 - SRP: `Order` — правила, `OrderService` — доменні операції й подія, `OrderApplicationService` — сценарій оплати, `*NotificationService` — доставка повідомлень.
-- DIP: `OrderApplicationService` залежить від `IRepository<Order>`, `INotificationService`, `ILogger<T>`, а не від конкретних класів.
+- DIP: `OrderApplicationService` залежить від `IOrderRepository`, `INotificationService`, `ILogger<T>`, а не від конкретних класів.
+
+## REST API
+
+`OnlineStore.Api` — Minimal API поверх `OrderApplicationService`; дані в пам'яті (`InMemoryOrderRepository`), заповнюються `SampleData` під час старту.
+
+| Маршрут | Відповіді |
+|---|---|
+| `GET /orders?status=Paid` | 200; 400 — невідомий статус |
+| `GET /orders/{id}` | 200; 404 |
+| `POST /orders` — `CreateOrderRequest(customerId, items[])` | 201 + `Location`; 400 — невідомий покупець чи товар, кількість ≤ 0, порожнє замовлення |
+| `POST /orders/{id}/pay` — `PayOrderRequest(cardNumber \| iban)` | 200; 400 — некоректна картка / IBAN; 404; 409 — повторна оплата або скасоване замовлення |
+| `GET /customers`, `GET /products` | 200 — довідники для створення замовлень |
+
+Відповіді — DTO (`OrderResponse`, `PaymentResponse`), а не доменні сутності. `DomainExceptionHandler` перетворює винятки на ProblemDetails: `ArgumentException` → 400, `KeyNotFoundException` → 404, `InvalidOperationException` → 409. OpenAPI — `/openapi/v1.json` (Development), запити — `src/OnlineStore.Api/OnlineStore.Api.http`.
 
 ## Тести
 
-xUnit, `dotnet test` (130 тестів, без мережі та файлів попередніх запусків):
+xUnit, `dotnet test` (132 тести, без мережі та файлів попередніх запусків):
 
 | Проєкт | Що перевіряє |
 |---|---|
