@@ -8,13 +8,19 @@ public sealed class OrderItem
     public decimal Total => UnitPrice * Quantity;
 
     internal OrderItem(Product product, int quantity)
+        : this(product, quantity, product?.Price ?? 0m)
+    {
+    }
+
+    internal OrderItem(Product product, int quantity, decimal unitPrice)
     {
         ArgumentNullException.ThrowIfNull(product);
         EnsureQuantityIsPositive(quantity);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(unitPrice);
 
         Product = product;
         Quantity = quantity;
-        UnitPrice = product.Price;
+        UnitPrice = unitPrice;
     }
 
     internal void IncreaseQuantity(int quantity)

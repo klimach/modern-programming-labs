@@ -6,6 +6,15 @@ namespace OnlineStore.Domain.Entities;
 
 public sealed class Customer : Entity
 {
+    public Customer()
+    {
+    }
+
+    public Customer(Guid id)
+        : base(id)
+    {
+    }
+
     public required string Name
     {
         get;
