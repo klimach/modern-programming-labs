@@ -28,6 +28,7 @@ public sealed class Order : Entity
     public void AddItem(Product product, int quantity)
     {
         ArgumentNullException.ThrowIfNull(product);
+        OrderItem.EnsureQuantityIsPositive(quantity);
         EnsureCanBeModified();
 
         var existingItem = _items.FirstOrDefault(item => item.Product == product);
@@ -50,6 +51,7 @@ public sealed class Order : Entity
 
     public void ChangeItemQuantity(Guid productId, int quantity)
     {
+        OrderItem.EnsureQuantityIsPositive(quantity);
         EnsureCanBeModified();
 
         GetItem(productId).ChangeQuantity(quantity);
@@ -67,7 +69,7 @@ public sealed class Order : Entity
 
         if (error is not null)
         {
-            throw new DomainException(error);
+            throw new InvalidOperationException(error);
         }
     }
 
@@ -78,7 +80,9 @@ public sealed class Order : Entity
 
         if (payment.Amount != TotalAmount)
         {
-            throw new DomainException("Payment amount does not match the order total.");
+            throw new DomainRuleViolationException(
+                DomainRules.PaymentMatchesOrderTotal,
+                "Payment amount does not match the order total.");
         }
 
         Payment = payment;
@@ -89,12 +93,14 @@ public sealed class Order : Entity
     {
         if (Status != OrderStatus.Paid)
         {
-            throw new DomainException($"Order with status {Status} cannot be shipped.");
+            throw new InvalidOperationException($"Order with status {Status} cannot be shipped.");
         }
 
         if (Customer.Address is null)
         {
-            throw new DomainException("Order cannot be shipped without a delivery address.");
+            throw new DomainRuleViolationException(
+                DomainRules.ShippingRequiresAddress,
+                "Order cannot be shipped without a delivery address.");
         }
 
         Status = OrderStatus.Shipped;
@@ -104,7 +110,7 @@ public sealed class Order : Entity
     {
         if (Status != OrderStatus.Shipped)
         {
-            throw new DomainException($"Order with status {Status} cannot be delivered.");
+            throw new InvalidOperationException($"Order with status {Status} cannot be delivered.");
         }
 
         Status = OrderStatus.Delivered;
@@ -115,8 +121,8 @@ public sealed class Order : Entity
         Status = Status switch
         {
             OrderStatus.Created => OrderStatus.Cancelled,
-            OrderStatus.Cancelled => throw new DomainException("Order is already cancelled."),
-            _ => throw new DomainException($"{Status} order cannot be cancelled.")
+            OrderStatus.Cancelled => throw new InvalidOperationException("Order is already cancelled."),
+            _ => throw new InvalidOperationException($"{Status} order cannot be cancelled.")
         };
     }
 
@@ -139,13 +145,13 @@ public sealed class Order : Entity
 
     private OrderItem GetItem(Guid productId) =>
         _items.FirstOrDefault(item => item.Product.Id == productId)
-            ?? throw new DomainException("Product is not in the order.");
+            ?? throw new ArgumentException("Product is not in the order.", nameof(productId));
 
     private void EnsureCanBeModified()
     {
         if (Status != OrderStatus.Created)
         {
-            throw new DomainException($"Order with status {Status} cannot be modified.");
+            throw new InvalidOperationException($"Order with status {Status} cannot be modified.");
         }
     }
 }
